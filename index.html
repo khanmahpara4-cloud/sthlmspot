@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SthlmSpot — Curated Stockholm City Guide</title>
+
+  <!-- Modern Nordic Font Pairing: Fraunces (editorial serif) + Plus Jakarta Sans (clean UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Free Leaflet.js map styles -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ================= EDITORIAL HERO ================= -->
+  <header class="hero">
+    <div class="hero-overlay"></div>
+
+    <!-- Top navigation bar -->
+    <nav class="topbar container" aria-label="Primary actions">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <div>
+          <span class="brand-name">SthlmSpot</span>
+          <span class="brand-sub">Stockholm Guide</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="planDayBtn" class="btn btn-gold" type="button">
+          ✨ Plan my day
+        </button>
+        <button id="surpriseBtn" class="btn btn-glass" type="button">
+          🎲 Surprise
+        </button>
+        <button id="openAddModalBtn" class="btn btn-glass" type="button">
+          + Add spot
+        </button>
+        <button id="themeToggleBtn" class="icon-btn-glass" type="button" aria-label="Toggle dark mode" title="Toggle Stockholm Night mode">
+          🌙
+        </button>
+      </div>
+    </nav>
+
+    <!-- Hero center editorial statement & floating weather card -->
+    <div class="container hero-content">
+      <div class="hero-eyebrow">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span>CURATED FOR LOCALS &amp; NEWCOMERS</span>
+      </div>
+      <h1 class="hero-title">Discover Stockholm,<br />rain or shine.</h1>
+      <p class="hero-subtitle">
+        Free viewpoints, cozy fika spots, hidden museums, and lakeside swims—automatically matched to today’s weather.
+      </p>
+
+      <!-- Frosted Glass Live Weather & Mood Panel -->
+      <div class="weather-panel" role="group" aria-label="Live weather and mood filter">
+        <div class="live-weather" aria-live="polite">
+          <span id="liveWeatherIcon" class="live-weather-icon" aria-hidden="true">🌤️</span>
+          <div class="live-weather-copy">
+            <span id="liveWeatherText" class="live-weather-text">Checking live Stockholm weather...</span>
+            <span id="liveWeatherSub" class="live-weather-sub">Auto-matching the best spots for right now</span>
+          </div>
+          <button id="refreshWeatherBtn" class="weather-refresh-btn" type="button" title="Refresh Stockholm weather">
+            ↻
+          </button>
+        </div>
+
+        <div class="weather-pills">
+          <button class="pill active" data-weather="all" type="button">All weather</button>
+          <button class="pill" data-weather="sunny" type="button">☀️ Sunny &amp; clear</button>
+          <button class="pill" data-weather="rainy" type="button">🌧️ Rainy &amp; cozy</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= FLOATING SEARCH & FILTER DOCK ================= -->
+  <main class="container main-content">
+    <section class="filter-dock" aria-label="Search and filters">
+      <div class="search-row">
+        <label class="search-box" for="searchInput">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="Search spots, cafés, neighborhoods, or T-bana stops..."
+            autocomplete="off"
+          />
+        </label>
+
+        <select id="areaSelect" class="select-input" aria-label="Filter by neighborhood">
+          <option value="all">📍 All Stockholm areas</option>
+          <option value="Södermalm">Södermalm</option>
+          <option value="Kungsholmen">Kungsholmen</option>
+          <option value="Norrmalm">Norrmalm</option>
+          <option value="Gamla Stan">Gamla Stan</option>
+          <option value="Djurgården">Djurgården</option>
+          <option value="Skeppsholmen">Skeppsholmen</option>
+          <option value="Östermalm">Östermalm</option>
+          <option value="Vasastan">Vasastan</option>
+        </select>
+
+        <button id="nearMeBtn" class="btn btn-near-me" type="button" aria-pressed="false">
+          🧭 Near me
+        </button>
+      </div>
+
+      <!-- Category & quick toggles -->
+      <div class="filter-row">
+        <div class="category-chips" role="group" aria-label="Filter by category">
+          <button class="chip active" data-category="all" type="button">All spots</button>
+          <button class="chip" data-category="viewpoint" type="button">🌅 Viewpoints</button>
+          <button class="chip" data-category="museum" type="button">🏛️ Museums</button>
+          <button class="chip" data-category="cafe" type="button">☕ Cafés</button>
+          <button class="chip" data-category="park-swim" type="button">🏊 Parks &amp; Swim</button>
+        </div>
+
+        <div class="toggle-group">
+          <button id="freeToggleBtn" class="chip toggle-chip" type="button" aria-pressed="false">
+            💸 Free only
+          </button>
+          <button id="favToggleBtn" class="chip toggle-chip" type="button" aria-pressed="false">
+            ❤️ Saved (<span id="favCount">0</span>)
+          </button>
+        </div>
+      </div>
+
+      <!-- Vibe mood chips -->
+      <div class="vibe-row" role="group" aria-label="Filter by vibe">
+        <span class="vibe-label">Vibe:</span>
+        <div class="vibe-chips">
+          <button class="vibe-chip" data-vibe="sunset" type="button">🌅 Golden Hour</button>
+          <button class="vibe-chip" data-vibe="laptop" type="button">💻 Laptop-Friendly</button>
+          <button class="vibe-chip" data-vibe="date" type="button">✨ Date Spot</button>
+          <button class="vibe-chip" data-vibe="solo" type="button">🚶 Solo Walk</button>
+          <button class="vibe-chip" data-vibe="hidden-gem" type="button">💎 Local Gem</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Swipeable "Top Picks Right Now" Spotlight Strip -->
+    <section id="topPicksSection" class="top-picks" aria-label="Top picks in Stockholm">
+      <div class="top-picks-header">
+        <div>
+          <span class="section-kicker">EDITOR'S SPOTLIGHT</span>
+          <h2 class="section-title">Top Picks Right Now</h2>
+        </div>
+        <div class="carousel-nav">
+          <button id="picksPrevBtn" class="carousel-btn" type="button" aria-label="Scroll picks left">‹</button>
+          <button id="picksNextBtn" class="carousel-btn" type="button" aria-label="Scroll picks right">›</button>
+        </div>
+      </div>
+      <div id="topPicksTrack" class="top-picks-track"></div>
+    </section>
+
+    <!-- Results summary bar + Cards/Map view switcher -->
+    <div class="results-meta">
+      <div class="results-left">
+        <p id="resultsCount">Showing spots</p>
+        <span id="nearMeStatus" class="near-me-status hidden"></span>
+        <button id="resetFiltersBtn" class="link-btn hidden" type="button">Reset all</button>
+      </div>
+
+      <div class="view-switcher" role="group" aria-label="Switch between cards and map">
+        <button id="cardsViewBtn" class="view-btn active" type="button" aria-pressed="true">
+          🗂️ Cards
+        </button>
+        <button id="mapViewBtn" class="view-btn" type="button" aria-pressed="false">
+          🗺️ Map
+        </button>
+      </div>
+    </div>
+
+    <!-- Interactive Stockholm Map -->
+    <section id="mapSection" class="map-section hidden" aria-label="Interactive Stockholm map">
+      <div id="stockholmMap" class="stockholm-map"></div>
+      <p class="map-hint">💡 Click any pin on the map to preview the spot and open its full guide.</p>
+    </section>
+
+    <!-- Editorial Spot Cards Grid -->
+    <section id="spotsGrid" class="spots-grid" aria-live="polite"></section>
+
+    <!-- Empty state when no spots match -->
+    <div id="emptyState" class="empty-state hidden">
+      <p class="empty-emoji" aria-hidden="true">🧭</p>
+      <h2>No Stockholm spots match those filters</h2>
+      <p>Try clearing a vibe, switching weather mode, or exploring all neighborhoods.</p>
+      <button id="emptyResetBtn" class="btn btn-primary" type="button">Show all spots</button>
+    </div>
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p><strong>SthlmSpot</strong> — Handcrafted Stockholm Rain-or-Shine Guide</p>
+      <p class="footer-note">Live weather via Open-Meteo · Maps via OpenStreetMap &amp; Leaflet · Edit <code>spots.js</code> to customize</p>
+    </div>
+  </footer>
+
+  <!-- ================= SPOT DETAIL MODAL ================= -->
+  <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <button id="closeDetailBtn" class="modal-close" type="button" aria-label="Close details">✕</button>
+      <div class="modal-photo-wrap">
+        <img id="modalPhoto" class="modal-photo" src="" alt="" />
+        <div class="modal-photo-gradient"></div>
+        <div class="modal-photo-badges" id="modalTags"></div>
+      </div>
+
+      <div class="modal-body">
+        <p class="modal-area" id="modalArea"></p>
+        <h2 id="modalTitle"></h2>
+        <p class="modal-desc" id="modalDesc"></p>
+
+        <div id="modalVibes" class="modal-vibes"></div>
+
+        <div class="modal-info-grid">
+          <div class="info-box">
+            <span class="info-label">🚇 Nearest SL stop</span>
+            <strong id="modalTransit"></strong>
+          </div>
+          <div class="info-box">
+            <span class="info-label">💰 Cost</span>
+            <strong id="modalCost"></strong>
+          </div>
+          <div class="info-box">
+            <span class="info-label">⏱️ Suggested time</span>
+            <strong id="modalDuration"></strong>
+          </div>
+        </div>
+
+        <div class="tip-box">
+          <strong>💡 Local tip:</strong> <span id="modalTip"></span>
+        </div>
+
+        <div class="modal-actions">
+          <a id="modalMapLink" class="btn btn-primary" href="#" target="_blank" rel="noopener noreferrer">
+            📍 Google Maps
+          </a>
+          <button id="modalFavBtn" class="btn btn-outline" type="button">
+            🤍 Save
+          </button>
+          <button id="modalShareBtn" class="btn btn-outline" type="button">
+            🔗 Share
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= PLAN MY DAY MODAL ================= -->
+  <div id="planModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="planModalTitle">
+    <div class="modal-card modal-card-plan">
+      <button id="closePlanBtn" class="modal-close modal-close-subtle" type="button" aria-label="Close itinerary">✕</button>
+      <div class="modal-body">
+        <div class="plan-header">
+          <span class="plan-kicker">✨ SMART STOCKHOLM ITINERARY</span>
+          <h2 id="planModalTitle">Your Stockholm Day Plan</h2>
+          <p id="planSubtitle" class="form-subtitle"></p>
+        </div>
+
+        <div id="planTimeline" class="plan-timeline"></div>
+
+        <div class="modal-actions">
+          <button id="shufflePlanBtn" class="btn btn-primary" type="button">
+            🔀 Shuffle new plan
+          </button>
+          <button id="closePlanFooterBtn" class="btn btn-outline" type="button">
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ADD SPOT MODAL ================= -->
+  <div id="addModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+    <div class="modal-card modal-card-form">
+      <button id="closeAddBtn" class="modal-close modal-close-subtle" type="button" aria-label="Close form">✕</button>
+      <div class="modal-body">
+        <h2 id="addModalTitle">Add a Stockholm Spot</h2>
+        <p class="form-subtitle">Saved right in your browser—shows up in both Cards and Map view.</p>
+
+        <form id="addSpotForm" class="spot-form">
+          <div class="form-field">
+            <label for="spotName">Spot name *</label>
+            <input id="spotName" type="text" required placeholder="e.g. Rosendals Trädgård" />
+          </div>
+
+          <div class="form-row">
+            <div class="form-field">
+              <label for="spotCategory">Category *</label>
+              <select id="spotCategory" required>
+                <option value="viewpoint">🌅 Viewpoint</option>
+                <option value="museum">🏛️ Museum</option>
+                <option value="cafe">☕ Café</option>
+                <option value="park-swim">🏊 Park &amp; Swim</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="spotArea">Neighborhood *</label>
+              <select id="spotArea" required>
+                <option value="Södermalm">Södermalm</option>
+                <option value="Kungsholmen">Kungsholmen</option>
+                <option value="Norrmalm">Norrmalm</option>
+                <option value="Gamla Stan">Gamla Stan</option>
+                <option value="Djurgården">Djurgården</option>
+                <option value="Skeppsholmen">Skeppsholmen</option>
+                <option value="Östermalm">Östermalm</option>
+                <option value="Vasastan">Vasastan</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-field">
+              <label for="spotWeather">Best weather *</label>
+              <select id="spotWeather" required>
+                <option value="sunny">☀️ Sunny &amp; clear</option>
+                <option value="rainy">🌧️ Rainy &amp; cozy</option>
+                <option value="both">🌤️ Rain or shine</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="spotPrice">Cost *</label>
+              <select id="spotPrice" required>
+                <option value="free">Free</option>
+                <option value="budget">Budget (~50–100 SEK)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="spotTransit">Nearest SL / T-bana stop *</label>
+            <input id="spotTransit" type="text" required placeholder="e.g. T-bana Mariatorget (5 min walk)" />
+          </div>
+
+          <div class="form-field">
+            <label for="spotDesc">Short description *</label>
+            <textarea id="spotDesc" rows="2" required placeholder="What makes this place worth visiting?"></textarea>
+          </div>
+
+          <div class="form-field">
+            <label for="spotTip">Local tip (optional)</label>
+            <input id="spotTip" type="text" placeholder="e.g. Arrive before sunset for the best light" />
+          </div>
+
+          <div class="modal-actions">
+            <button type="submit" class="btn btn-primary">Save spot</button>
+            <button id="cancelAddBtn" type="button" class="btn btn-outline">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subtle toast notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Free Leaflet.js map library, then spot data, then app logic -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="spots.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
